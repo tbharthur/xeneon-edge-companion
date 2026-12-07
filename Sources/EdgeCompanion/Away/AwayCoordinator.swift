@@ -224,7 +224,7 @@ final class AwayCoordinator: ObservableObject {
       let ddc = controller(for: location)
       group.enter()
       ddc.queue.async {
-        let ok = DisplayDarkener.setBrightness(ddc, value)
+        let ok = DisplayDarkener.restoreBrightness(ddc, value)
         self.queue.async {
           if ok, !self.state.blanked {
             self.state.savedLuminance[uuid] = nil

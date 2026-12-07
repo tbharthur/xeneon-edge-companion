@@ -41,7 +41,8 @@ On 2026-11-27 the old blanker held Arthur's screens dark for 48 hours and then, 
 ## Back
 
 - Gamma is restored at once on the away queue, never on the main thread or an input path.
-- Brightness is then restored on the DDC queues, with up to three write-and-check rounds per monitor and up to three retries 30 s apart. The quiet lifts when brightness is back, or after 8 s at most.
+- Brightness is then restored on the DDC queues: write and read back every quarter second until a clean reading confirms the level, for up to 6 s per monitor. With no clean reading at all (the bus is shared with MonitorControl) the write is trusted; a clean wrong reading fails into up to three retries 30 s apart. The quiet lifts when brightness is back, or after 8 s at most.
+- Why (2026-12-07): after the 10:17 return both monitors stayed dim until Arthur nudged MonitorControl, though "restored ... to 100" was logged. The old three quick rounds trusted a garbled readback while the monitors were still settling. A delayed 5 s/15 s re-check was tried the same day and dropped at Arthur's request in favor of a faster return.
 - Lifting the quiet un-pauses the Dock relocator, which makes one fresh check.
 - Startup restores anything left dark by an earlier run. Quitting from the menu restores first; a killed app gets gamma back from macOS and brightness at its next start.
 - Log lines are `[away]` in `~/Library/Logs/EdgeCompanion/EdgeCompanion.log`. That log is now capped at 1 MB while running, not only at launch.
