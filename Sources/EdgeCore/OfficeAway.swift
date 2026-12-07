@@ -142,15 +142,6 @@ public enum AwayBrightness {
     if current != nil { return (lastGood ?? fallback, lastGood) }
     return (lastGood, lastGood)
   }
-
-  /// After a return, whether a monitor needs `target` written again. A monitor still waking can
-  /// drop the first write; one that reads dark, or gives no clean reading, gets it again. A
-  /// reading at an ordinary level is left alone, since that may be Arthur's own change.
-  public static func needsRewrite(read: Int?, target: Int) -> Bool {
-    guard target >= minimumOrdinary else { return false }
-    guard let read else { return true }
-    return read < minimumOrdinary
-  }
 }
 
 /// What survives a restart: whether the screens were dark and what to bring each monitor back to.

@@ -963,16 +963,6 @@ import Testing
     #expect(AwayBrightness.plan(current: 3, lastGood: nil).restoreTo == AwayBrightness.fallback)
   }
 
-  // 2026-12-07: the LG was still waking when brightness came back and stayed dark until Arthur
-  // nudged it by hand, though the restore was logged as done.
-  @Test func monitorStillDarkAfterReturnIsWrittenAgain() {
-    #expect(AwayBrightness.needsRewrite(read: 0, target: 100))
-    #expect(AwayBrightness.needsRewrite(read: nil, target: 100))
-    #expect(!AwayBrightness.needsRewrite(read: 100, target: 100))
-    #expect(!AwayBrightness.needsRewrite(read: 60, target: 100))
-    #expect(!AwayBrightness.needsRewrite(read: 0, target: 5))
-  }
-
   @Test func noReadingDimsOnlyWithAKnownLevel() {
     #expect(AwayBrightness.plan(current: nil, lastGood: 100).restoreTo == 100)
     #expect(AwayBrightness.plan(current: nil, lastGood: nil).restoreTo == nil)

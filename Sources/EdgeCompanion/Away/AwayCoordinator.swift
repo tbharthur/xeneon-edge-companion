@@ -229,7 +229,6 @@ final class AwayCoordinator: ObservableObject {
           if ok, !self.state.blanked {
             self.state.savedLuminance[uuid] = nil
             Log.info(.away, "restored \(uuid) brightness to \(value)")
-            self.scheduleRestoreCheck(uuid: uuid, value: value)
           } else if !ok {
             Log.error(.away, "restore of \(uuid) to \(value) failed; will retry")
           }
@@ -251,30 +250,6 @@ final class AwayCoordinator: ObservableObject {
     queue.asyncAfter(deadline: .now() + Self.restoreCap) {
       if !finished { Log.info(.away, "brightness restore still running after \(Int(Self.restoreCap)) s; resuming anyway") }
       finish()
-    }
-  }
-
-  /// A monitor still waking can drop the restore write or answer with a stale reading, so check
-  /// again 5 s and 15 s after a return and write once more if it still reads dark.
-  private func scheduleRestoreCheck(uuid: String, value: Int) {
-    for delay in [5.0, 15.0] {
-      queue.asyncAfter(deadline: .now() + delay) {
-        guard !self.state.blanked,
-              let location = DisplayDarkener.screens().first(where: { $0.uuid == uuid })?.location else { return }
-        let ddc = self.controller(for: location)
-        ddc.queue.async {
-          var read: Int?
-          for attempt in 0 ..< 3 {
-            read = DisplayDarkener.readBrightness(ddc)
-            if read != nil { break }
-            if attempt < 2 { Thread.sleep(forTimeInterval: 0.2) }
-          }
-          guard AwayBrightness.needsRewrite(read: read, target: value),
-                !self.queue.sync(execute: { self.state.blanked }) else { return }
-          let ok = DisplayDarkener.setBrightness(ddc, value)
-          Log.info(.away, "\(uuid) read \(read.map(String.init) ?? "nothing") \(Int(delay)) s after return; wrote \(value) again\(ok ? "" : " (failed)")")
-        }
-      }
     }
   }
 
