@@ -1,6 +1,6 @@
 # Office away and back (screen blanking)
 
-Updated: 2026-11-27.
+Updated: 2026-12-08.
 
 Since 2026-11-27 EdgeCompanion is the only owner of "Arthur is away / back" for the office. It replaced the assistant repo's standalone `office-display-blanker` LaunchAgent, which was retired the same day. Code: `Sources/EdgeCompanion/Away/`; pure rules and tests: EdgeCore `OfficeAway.swift`.
 
@@ -41,7 +41,8 @@ On 2026-11-27 the old blanker held Arthur's screens dark for 48 hours and then, 
 ## Back
 
 - Gamma is restored at once on the away queue, never on the main thread or an input path.
-- Brightness is then restored on the DDC queues: write and read back every quarter second until a clean reading confirms the level, for up to 6 s per monitor. With no clean reading at all (the bus is shared with MonitorControl) the write is trusted; a clean wrong reading fails into up to three retries 30 s apart. The quiet lifts when brightness is back, or after 8 s at most.
+- Brightness is then restored on the DDC queues: write and read back every quarter second until a clean reading confirms the level, for up to 6 s per monitor. Only a clean matching reading ends a restore. No clean reading, or a wrong one, retries after 2, 4, 8, 15, 30 and 60 s, each with freshly looked-up DDC services. The quiet lifts when the first pass ends, or after 8 s at most.
+- Why no trusting (2026-12-08): the LG woke from standby at 08:10:04 while the Edge re-enumerated. Six seconds of writes got no clean reading, the write was trusted, "restored ... to 100" was logged, and the LG stayed at 0 until restored by hand at 08:17.
 - Why (2026-12-07): after the 10:17 return both monitors stayed dim until Arthur nudged MonitorControl, though "restored ... to 100" was logged. The old three quick rounds trusted a garbled readback while the monitors were still settling. A delayed 5 s/15 s re-check was tried the same day and dropped at Arthur's request in favor of a faster return.
 - Lifting the quiet un-pauses the Dock relocator, which makes one fresh check.
 - Startup restores anything left dark by an earlier run. Quitting from the menu restores first; a killed app gets gamma back from macOS and brightness at its next start.

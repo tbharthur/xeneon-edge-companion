@@ -977,3 +977,16 @@ import Testing
     #expect(partial.needsRestore && !partial.blanked)
   }
 }
+
+@Suite struct AwayRestoreOutcomeTests {
+  @Test func onlyMatchingCleanReadingConfirms() {
+    #expect(AwayBrightness.restoreOutcome(target: 100, lastCleanRead: 100) == .confirmed)
+    #expect(AwayBrightness.restoreOutcome(target: 100, lastCleanRead: nil) == .unconfirmed)
+    #expect(AwayBrightness.restoreOutcome(target: 100, lastCleanRead: 0) == .wrong(0))
+  }
+
+  @Test func retriesStartQuickly() {
+    #expect(AwayBrightness.restoreRetryDelays.first! <= 2)
+    #expect(AwayBrightness.restoreRetryDelays.reduce(0, +) >= 60)
+  }
+}

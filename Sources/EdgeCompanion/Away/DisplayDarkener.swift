@@ -64,26 +64,22 @@ enum DisplayDarkener {
     (try? ddc.readBrightness()).map { Int($0.current) }
   }
 
-  /// Writes and confirms by reading back; a garbled readback (the bus is shared with MonitorControl
-  /// and the volume strip) trusts the write. At most three rounds, so it never drags on.
   /// Brings a monitor back after a return. A monitor that is still waking can drop writes, so this
   /// writes and reads back every quarter second until a clean reading confirms `value`, for up to
-  /// `limit` seconds. With no clean reading at all (the bus is shared with MonitorControl), the
-  /// write is trusted; a clean reading that stays wrong is a failure, which the 30 s retry handles.
-  static func restoreBrightness(_ ddc: DDCController, _ value: Int, limit: TimeInterval = 6) -> Bool {
+  /// `limit` seconds. Only a clean matching reading counts; anything else is retried by the caller.
+  static func restoreBrightness(_ ddc: DDCController, _ value: Int, limit: TimeInterval = 6) -> AwayBrightness.RestoreOutcome {
     let deadline = Date().addingTimeInterval(limit)
-    var wrote = false
     var cleanRead: Int?
     repeat {
-      if (try? ddc.writeBrightness(UInt16(clamping: value))) != nil { wrote = true }
+      _ = try? ddc.writeBrightness(UInt16(clamping: value))
       Thread.sleep(forTimeInterval: 0.1)
       if let read = readBrightness(ddc) {
-        if read == value { return true }
+        if read == value { return .confirmed }
         cleanRead = read
       }
       Thread.sleep(forTimeInterval: 0.15)
     } while Date() < deadline
-    return wrote && cleanRead == nil
+    return AwayBrightness.restoreOutcome(target: value, lastCleanRead: cleanRead)
   }
 
   static func setBrightness(_ ddc: DDCController, _ value: Int) -> Bool {

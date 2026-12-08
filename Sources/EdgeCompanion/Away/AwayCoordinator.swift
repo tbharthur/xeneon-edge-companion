@@ -224,13 +224,18 @@ final class AwayCoordinator: ObservableObject {
       let ddc = controller(for: location)
       group.enter()
       ddc.queue.async {
-        let ok = DisplayDarkener.restoreBrightness(ddc, value)
+        let outcome = DisplayDarkener.restoreBrightness(ddc, value)
         self.queue.async {
-          if ok, !self.state.blanked {
-            self.state.savedLuminance[uuid] = nil
-            Log.info(.away, "restored \(uuid) brightness to \(value)")
-          } else if !ok {
-            Log.error(.away, "restore of \(uuid) to \(value) failed; will retry")
+          switch outcome {
+          case .confirmed:
+            if !self.state.blanked {
+              self.state.savedLuminance[uuid] = nil
+              Log.info(.away, "restored \(uuid) brightness to \(value) (read back)")
+            }
+          case .unconfirmed:
+            Log.error(.away, "restore of \(uuid) to \(value) not confirmed: no clean reading; will retry")
+          case .wrong(let read):
+            Log.error(.away, "restore of \(uuid) to \(value) reads \(read); will retry")
           }
           group.leave()
         }
@@ -258,14 +263,18 @@ final class AwayCoordinator: ObservableObject {
       restoreRetries = 0
       return
     }
-    guard restoreRetries < 3 else {
+    let delays = AwayBrightness.restoreRetryDelays
+    guard restoreRetries < delays.count else {
       Log.error(.away, "brightness restore gave up for now; next start or blank episode retries")
       restoreRetries = 0
       return
     }
+    let delay = delays[restoreRetries]
     restoreRetries += 1
-    queue.asyncAfter(deadline: .now() + 30) {
+    queue.asyncAfter(deadline: .now() + delay) {
       guard !self.state.blanked, !self.state.savedLuminance.isEmpty else { return }
+      // A monitor that woke or re-enumerated may have a new DDC service; look it up again.
+      self.controllers.removeAll()
       self.restoreBrightness(reason: "retry") {}
     }
   }

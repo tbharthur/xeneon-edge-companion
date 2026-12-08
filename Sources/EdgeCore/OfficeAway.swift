@@ -142,6 +142,28 @@ public enum AwayBrightness {
     if current != nil { return (lastGood ?? fallback, lastGood) }
     return (lastGood, lastGood)
   }
+
+  /// How a restore attempt ended.
+  public enum RestoreOutcome: Equatable, Sendable {
+    /// A clean reading matched the level.
+    case confirmed
+    /// No clean reading at all: a monitor still waking or re-enumerating drops writes and reads
+    /// alike, so the write is not trusted (2026-12-08: the LG logged "restored" and stayed at 0).
+    case unconfirmed
+    /// A clean reading showed another level.
+    case wrong(Int)
+  }
+
+  /// The outcome for a restore to `target` whose last clean reading was `lastCleanRead`
+  /// (nil: none). Only `confirmed` ends the restore.
+  public static func restoreOutcome(target: Int, lastCleanRead: Int?) -> RestoreOutcome {
+    guard let lastCleanRead else { return .unconfirmed }
+    return lastCleanRead == target ? .confirmed : .wrong(lastCleanRead)
+  }
+
+  /// Seconds before each retry of a restore that did not confirm. Quick at first, since a
+  /// monitor coming out of standby usually answers within a few seconds.
+  public static let restoreRetryDelays: [TimeInterval] = [2, 4, 8, 15, 30, 60]
 }
 
 /// What survives a restart: whether the screens were dark and what to bring each monitor back to.
